@@ -1,0 +1,12 @@
+{
+  "name": "deutsch-mit-kannada",
+  "version": "1.0.0",
+  "description": "Gamified German course (A1–B2) taught through Kannada, with an animated teacher, conjugation tables, real-life dialogues and games.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": { "node": ">=14" },
+  "license": "MIT",
+  "private": true
+}
