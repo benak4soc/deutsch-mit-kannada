@@ -98,7 +98,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offse
 </div></section>
 
 <style>
-.class{display:grid;grid-template-columns:210px minmax(0,1fr);grid-template-areas:"t b" "t d" "t c";gap:14px 22px;align-items:start}
+.class{display:grid;grid-template-columns:210px minmax(0,1fr);grid-template-areas:"t b" "t d" "t c" "t v";gap:14px 22px;align-items:start}
 .tch{grid-area:t;text-align:center;position:sticky;top:80px}
 .tch svg{width:100%;height:auto;animation:bob 3.2s ease-in-out infinite;overflow:visible}
 .tch .eye{transform-box:fill-box;transform-origin:center;animation:blink 4.5s infinite}
@@ -128,6 +128,8 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offse
 .board .tw{overflow-x:auto;animation:pop .5s both;animation-delay:calc(var(--d)*.35s);margin:6px 0}
 .board table{width:auto;margin:0 auto}.board th,.board td{border-bottom:1px dashed rgba(255,255,255,.28);padding:5px 12px;font-size:16px}.board th{color:#ffd54a}
 .board .c.fly{animation:fly 1.2s both;animation-delay:calc(var(--d)*.35s)}
+.spd{display:inline-flex;align-items:center;gap:6px;font-weight:700}.spd select{min-height:44px;border-radius:12px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);font:inherit;font-weight:700;padding:0 8px}
+.vstat{grid-area:v;margin:0;font-size:13.5px;color:var(--mut)}.vstat b{color:var(--ink)}
 .ctrl{grid-area:c;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .ctrl button{min-height:44px;padding:8px 16px;border-radius:12px;border:2px solid var(--ink);background:var(--bg);font-weight:700}
 .ctrl .go{background:var(--red);border-color:var(--red);color:#fff}
@@ -139,7 +141,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offse
 @keyframes talk{from{transform:scaleY(.35)}to{transform:scaleY(1.5)}}
 @keyframes bob{50%{transform:translateY(-4px)}}
 @keyframes fly{0%{opacity:0;transform:translate(-170px,-60px) rotate(-25deg)}60%{opacity:1;transform:translate(10px,-18px) rotate(8deg)}100%{transform:none}}
-@media(max-width:720px){.class{grid-template-columns:92px minmax(0,1fr);grid-template-areas:"t b" "d d" "c c";gap:12px}.tch{position:static}.tname span{display:none}.board{font-size:16px;padding:10px;border-width:8px}.bubble{font-size:16px;padding:12px 14px}}
+@media(max-width:720px){.class{grid-template-columns:92px minmax(0,1fr);grid-template-areas:"t b" "d d" "c c" "v v";gap:12px}.tch{position:static}.tname span{display:none}.board{font-size:16px;padding:10px;border-width:8px}.bubble{font-size:16px;padding:12px 14px}}
 </style>
 <section class="band" id="teacher" style="background:var(--soft)"><div class="wrap">
   <h2>ಲತಾ ಮೇಡಂ ಅವರ ವ್ಯಾಕರಣ ತರಗತಿ · Grammar class</h2>
@@ -167,7 +169,8 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offse
     </div>
     <div class="bubble" aria-live="polite"><div class="ltitle" id="lsTitle"></div><div id="bubble"></div></div>
     <div class="board" id="board"></div>
-    <div class="ctrl"><button id="prev">◀ ಹಿಂದೆ</button><div class="dots" id="dots"></div><button id="auto" aria-pressed="false">Auto ▶</button><button class="go" id="nextS">ಮುಂದೆ ▶</button></div>
+    <p class="vstat" id="vstat"></p>
+    <div class="ctrl"><button id="voice" aria-pressed="true">🔊 ಧ್ವನಿ ಆನ್</button><button id="replay">↻ ಮತ್ತೆ ಕೇಳಿ</button><label class="spd">ವೇಗ <select id="rate" aria-label="Speech speed"><option value="0.9">0.9×</option><option value="1">1×</option><option value="1.2">1.2×</option><option value="1.4">1.4×</option><option value="1.6">1.6×</option><option value="1.8">1.8×</option></select></label><button id="prev">◀ ಹಿಂದೆ</button><div class="dots" id="dots"></div><button id="auto" aria-pressed="false">Auto ▶</button><button class="go" id="nextS">ಮುಂದೆ ▶</button></div>
   </div>
 </div></section>
 
@@ -904,7 +907,37 @@ function order(){
     say(s[1]);$("#nx").onclick=()=>{busy=false;next()}};
   busy=false;draw();
 }
-function say(t){try{if(!("speechSynthesis" in window))return;const u=new SpeechSynthesisUtterance(t);u.lang="de-DE";u.rate=.85;const v=speechSynthesis.getVoices().find(v=>v.lang&&v.lang.startsWith("de"));if(v)u.voice=v;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+/* voices */
+const pickV=pre=>{const vs=speechSynthesis.getVoices().filter(v=>v.lang&&v.lang.replace("_","-").toLowerCase().startsWith(pre));return vs.find(v=>/heera|katja|hedda|sapna|female|zira/i.test(v.name))||vs[0]};
+function voiceStatus(){const el=document.getElementById("vstat");if(!el)return;if(!("speechSynthesis" in window)){el.innerHTML="ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಧ್ವನಿ ಸೌಲಭ್ಯ ಇಲ್ಲ. Chrome ಅಥವಾ Edge ಬಳಸಿ.";return}
+  const k=pickV("kn"),d=pickV("de"),e=pickV("en-in")||pickV("en");
+  el.innerHTML=`ಧ್ವನಿಗಳು: German ${d?"✓":"✗"} · English ${e?"✓":"✗"} · ಕನ್ನಡ ${k?"✓":"✗"}`+(k?"":` · <b>ಕನ್ನಡ ಧ್ವನಿ ಈ ಸಾಧನದಲ್ಲಿ ಇಲ್ಲ</b>: ಕನ್ನಡ ಭಾಗಗಳನ್ನು Indian English ಧ್ವನಿಯಲ್ಲಿ ರೋಮನ್ ಅಕ್ಷರಗಳಲ್ಲಿ ಓದಲಾಗುತ್ತಿದೆ (ಉಚ್ಚಾರಣೆ ಅಂದಾಜು). ಸ್ಪಷ್ಟ ಕನ್ನಡಕ್ಕೆ ಈ app ಅನ್ನು Microsoft Edge ನಲ್ಲಿ ತೆರೆಯಿರಿ (Edge ಸಾಮಾನ್ಯವಾಗಿ ಆನ್‌ಲೈನ್ ಕನ್ನಡ ಧ್ವನಿ ನೀಡುತ್ತದೆ).`)+(d?"":" · German ಧ್ವನಿ ಇಲ್ಲ: Windows Settings → Time & language → Speech ನಲ್ಲಿ German ಸೇರಿಸಿ.")}
+try{speechSynthesis.onvoiceschanged=voiceStatus}catch(e){}
+const KC={"ಕ":"k","ಖ":"kh","ಗ":"g","ಘ":"gh","ಙ":"n","ಚ":"ch","ಛ":"chh","ಜ":"j","ಝ":"jh","ಞ":"ny","ಟ":"t","ಠ":"th","ಡ":"d","ಢ":"dh","ಣ":"n","ತ":"th","ಥ":"th","ದ":"d","ಧ":"dh","ನ":"n","ಪ":"p","ಫ":"ph","ಬ":"b","ಭ":"bh","ಮ":"m","ಯ":"y","ರ":"r","ಲ":"l","ವ":"v","ಶ":"sh","ಷ":"sh","ಸ":"s","ಹ":"h","ಳ":"l","ಱ":"r","ೞ":"l"};
+const KV={"ಅ":"a","ಆ":"aa","ಇ":"i","ಈ":"ee","ಉ":"u","ಊ":"oo","ಋ":"ru","ಎ":"e","ಏ":"e","ಐ":"ai","ಒ":"o","ಓ":"o","ಔ":"au"};
+const KS={"ಾ":"aa","ಿ":"i","ೀ":"ee","ು":"u","ೂ":"oo","ೃ":"ru","ೆ":"e","ೇ":"e","ೈ":"ai","ೊ":"o","ೋ":"o","ೌ":"au"};
+function knRoman(s){let o="";const c=[...s];for(let i=0;i<c.length;i++){const x=c[i],n=c[i+1];
+  if(KC[x]){if(n==="್"){o+=(c[i+2]===x)?KC[x][0]:KC[x];i++}else if(KS[n]){o+=KC[x]+KS[n];i++}else o+=KC[x]+"a"}
+  else if(KV[x])o+=KV[x];else if(x==="ಂ")o+=(/[ಪಫಬಭಮ]/.test(n||"")?"m":(!n||/\s|[.,!?]/.test(n))?"m":"n");else if(x==="ಃ")o+="h";
+  else if(x>="೦"&&x<="೯")o+=String(x.charCodeAt(0)-0x0CE6);else o+=x}return o}
+function teacherSpeak(text,done){
+  if(!("speechSynthesis" in window))return false;
+  const k=pickV("kn"),d=pickV("de"),e=pickV("en-in")||pickV("en"),parts=[];
+  text.split(/(\*\*[^*]+\*\*)/).forEach(t=>{if(!t)return;if(t.startsWith("**")){parts.push(["de",t.slice(2,-2)]);return}
+    t.split(/([\u0C80-\u0CFF][\u0C80-\u0CFF\s,.'!?;:()\-–0-9]*)/).forEach(s=>{const x=s.trim();if(!x)return;
+      if(/[\u0C80-\u0CFF]/.test(x))parts.push(["kn",x]);else if(/[A-Za-zÄÖÜäöüß]/.test(x))parts.push(["en",x])})});
+  if(!k&&e)parts.forEach(p=>{if(p[0]==="kn"){p[0]="kr";p[1]=knRoman(p[1])}});
+  const q=parts.filter(p=>p[0]==="kn"?k:p[0]==="de"?(d||e):e);
+  if(!q.length)return false;
+  speechSynthesis.cancel();
+  q.forEach((p,i)=>{const u=new SpeechSynthesisUtterance(p[1]);const v=p[0]==="kn"?k:p[0]==="de"?(d||e):e;u.voice=v;u.lang=v.lang;u.rate=rate()*(p[0]==="de"?.95:1);u.pitch=1.05;
+    if(i===0)u.onstart=()=>tch.classList.add("talk");
+    if(i===q.length-1){u.onend=()=>{tch.classList.remove("talk");done&&done()};u.onerror=u.onend}
+    speechSynthesis.speak(u)});
+  return true;
+}
+const rate=()=>{const r=+(S.rate||1.4);return r>0?r:1.4};
+function say(t){try{if(!("speechSynthesis" in window))return;const u=new SpeechSynthesisUtterance(t);u.lang="de-DE";u.rate=rate()*.95;const v=speechSynthesis.getVoices().find(v=>v.lang&&v.lang.startsWith("de"));if(v)u.voice=v;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-say]");if(b)say(b.dataset.say)});
 
 /* conjugation explorer */
@@ -949,16 +982,24 @@ function showStep(){
   $("#lsTitle").textContent=`ಪಾಠ ${ls+1}: ${L.t} · ${stp+1}/${L.s.length}`;
   let i=0;const h=s.say.split(/(\*\*[^*]+\*\*|\s+)/).map(t=>{if(!t)return"";if(/^\s+$/.test(t))return" ";if(t.startsWith("**"))return `<b class="de w" style="--i:${i++}">${t.slice(2,-2)}</b>`;return `<span class="w" style="--i:${i++}">${t}</span>`}).join("");
   $("#bubble").innerHTML=h;
-  tch.classList.add("talk");clearTimeout(talkT);talkT=setTimeout(()=>tch.classList.remove("talk"),i*40+500);
+  clearTimeout(talkT);clearTimeout(autoT);const adv=()=>{if(autoOn)autoT=setTimeout(()=>{if(stp<L.s.length-1){stp++;showStep()}else setAuto(false)},1500)};
+  const spoke=voiceOn&&teacherSpeak(s.say,adv);
+  if(!spoke){try{speechSynthesis.cancel()}catch(e){}tch.classList.add("talk");talkT=setTimeout(()=>tch.classList.remove("talk"),i*40+500)}
   tch.classList.remove("point");void tch.offsetWidth;tch.classList.add("point");setTimeout(()=>tch.classList.remove("point"),1100);
   $("#board").innerHTML=s.b;
   $("#dots").innerHTML=L.s.map((_,j)=>`<i class="${j===stp?"on":""}"></i>`).join("");
   $("#prev").disabled=stp===0;
   $("#nextS").textContent=stp===L.s.length-1?((S.done||[]).includes(ls)?"ಮುಂದಿನ ಪಾಠ ▶":"ಮುಗಿಸಿ ✓ +20 XP"):"ಮುಂದೆ ▶";
-  clearTimeout(autoT);if(autoOn)autoT=setTimeout(()=>{if(stp<L.s.length-1){stp++;showStep()}else setAuto(false)},i*40+6500);
+  if(autoOn&&!spoke)autoT=setTimeout(()=>{if(stp<L.s.length-1){stp++;showStep()}else setAuto(false)},i*40+6500);
 }
 function setAuto(on){autoOn=on;$("#auto").setAttribute("aria-pressed",on);$("#auto").textContent=on?"Auto ⏸":"Auto ▶";if(on)showStep();else clearTimeout(autoT)}
 $("#auto").onclick=()=>setAuto(!autoOn);
+let voiceOn=S.voice!==false;
+const drawVoice=()=>{$("#voice").setAttribute("aria-pressed",voiceOn);$("#voice").textContent=voiceOn?"🔊 ಧ್ವನಿ ಆನ್":"🔇 ಧ್ವನಿ ಆಫ್"};drawVoice();
+$("#voice").onclick=()=>{voiceOn=!voiceOn;S.voice=voiceOn;save();drawVoice();if(voiceOn)showStep();else{try{speechSynthesis.cancel()}catch(e){}tch.classList.remove("talk")}};
+$("#rate").value=String(S.rate||1.4);if(!$("#rate").value)$("#rate").value="1.4";S.rate=+$("#rate").value;
+$("#rate").onchange=()=>{S.rate=+$("#rate").value;save();showStep()};
+$("#replay").onclick=()=>{voiceOn=true;S.voice=true;save();drawVoice();showStep()};
 $("#prev").onclick=()=>{if(stp>0){stp--;showStep()}};
 $("#nextS").onclick=()=>{const L=LESS[ls];if(stp<L.s.length-1){stp++;showStep();return}
   if(!S.done)S.done=[];if(!S.done.includes(ls)){S.done.push(ls);award("lesson",20)}
@@ -966,7 +1007,7 @@ $("#nextS").onclick=()=>{const L=LESS[ls];if(stp<L.s.length-1){stp++;showStep();
 $("#lsTabs").addEventListener("click",e=>{const b=e.target.closest("[data-ls]");if(b){ls=+b.dataset.ls;stp=0;renderLsTabs();showStep()}});
 $("#board").addEventListener("keydown",e=>{if(e.key==="Enter"){const b=e.target.closest("[data-say]");if(b)say(b.dataset.say)}});
 
-renderLv();renderNouns();renderPh();renderSc();hud();renderGT();next();renderCX();renderNum();renderTime();renderLsTabs();showStep();
+renderLv();renderNouns();renderPh();renderSc();hud();renderGT();next();renderCX();renderNum();renderTime();renderLsTabs();showStep();voiceStatus();
 }
 </script>
 </body>
